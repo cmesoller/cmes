@@ -1,0 +1,134 @@
+---
+/** Client-side calculator; prices come from the markdown tables on this page. */
+---
+
+<aside class="quote-calc" id="quote-calc" hidden>
+  <h2 class="quote-calc-title">Calculadora de quotes</h2>
+  <p class="quote-calc-lead">Trieu l’edat, la modalitat i les ampliacions. Els imports surten de les taules d’aquesta pàgina.</p>
+  <form class="quote-calc-form" id="quote-calc-form">
+    <label class="quote-calc-field">
+      <span>Franja d’edat</span>
+      <select name="age" id="quote-age" required></select>
+    </label>
+    <label class="quote-calc-field">
+      <span>Modalitat federativa</span>
+      <select name="modality" id="quote-modality" required></select>
+    </label>
+    <fieldset class="quote-calc-ext" id="quote-ext">
+      <legend>Ampliacions</legend>
+    </fieldset>
+    <p class="quote-calc-breakdown" id="quote-breakdown"></p>
+    <p class="quote-calc-total">Total: <span id="quote-total">—</span></p>
+  </form>
+</aside>
+
+<script>
+  import { parseQuoteTables, quoteTotal, formatEuro } from '../lib/quote-calc.js';
+
+  const root = document.querySelector('.prose');
+  const calc = document.getElementById('quote-calc');
+  const form = document.getElementById('quote-calc-form');
+  const ageSel = document.getElementById('quote-age');
+  const modSel = document.getElementById('quote-modality');
+  const extBox = document.getElementById('quote-ext');
+  const breakdown = document.getElementById('quote-breakdown');
+  const totalEl = document.getElementById('quote-total');
+
+  if (
+    !(root instanceof HTMLElement) ||
+    !(calc instanceof HTMLElement) ||
+    !(form instanceof HTMLFormElement) ||
+    !(ageSel instanceof HTMLSelectElement) ||
+    !(modSel instanceof HTMLSelectElement) ||
+    !(extBox instanceof HTMLFieldSetElement) ||
+    !(breakdown instanceof HTMLElement) ||
+    !(totalEl instanceof HTMLElement)
+  ) {
+    // missing DOM
+  } else {
+    const data = parseQuoteTables(root);
+    if (data) {
+      // Place before the Club prices section.
+      const clubH = [...root.querySelectorAll('h3')].find((h) => {
+        const t = (h.textContent || '').normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase();
+        return t === 'club';
+      });
+      if (clubH) clubH.before(calc);
+      else root.append(calc);
+
+      for (const age of data.ages) {
+        const opt = document.createElement('option');
+        opt.value = age;
+        opt.textContent = age;
+        ageSel.append(opt);
+      }
+      const adultAge = data.ages.find((a) => /^adults?\b/i.test(a));
+      if (adultAge) ageSel.value = adultAge;
+
+      for (const name of Object.keys(data.extensions)) {
+        const id = `quote-ext-${name.replace(/\s+/g, '-')}`;
+        const label = document.createElement('label');
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.name = 'ext';
+        input.value = name;
+        input.id = id;
+        const text = document.createElement('span');
+        text.dataset.base = name;
+        text.textContent = name;
+        label.htmlFor = id;
+        label.append(input, text);
+        extBox.append(label);
+      }
+
+      const fillModalities = () => {
+        const age = ageSel.value;
+        const prev = modSel.value;
+        modSel.replaceChildren();
+        for (const [name, prices] of Object.entries(data.modalities)) {
+          const amount = prices[age];
+          if (amount == null) continue;
+          const opt = document.createElement('option');
+          opt.value = name;
+          opt.textContent = `${name} (${formatEuro(amount)})`;
+          modSel.append(opt);
+        }
+        if ([...modSel.options].some((o) => o.value === prev)) modSel.value = prev;
+        for (const el of extBox.querySelectorAll('input[name="ext"]')) {
+          if (!(el instanceof HTMLInputElement)) continue;
+          const amount = data.extensions[el.value]?.[age];
+          el.disabled = amount == null;
+          if (amount == null) el.checked = false;
+          const lab = el.parentElement;
+          const text = lab?.querySelector('span');
+          if (lab && text) {
+            lab.classList.toggle('is-disabled', amount == null);
+            const base = text.dataset.base || el.value;
+            text.textContent = amount == null ? base : `${base} (${formatEuro(amount)})`;
+          }
+        }
+      };
+
+      const render = () => {
+        fillModalities();
+        const age = ageSel.value;
+        const modality = modSel.value;
+        const extensions = [...form.querySelectorAll('input[name="ext"]:checked')]
+          .filter((i): i is HTMLInputElement => i instanceof HTMLInputElement)
+          .map((i) => i.value);
+        const result = quoteTotal(data, { age, modality, extensions });
+        if (!result) {
+          breakdown.textContent = 'Aquesta combinació no està disponible.';
+          totalEl.textContent = '—';
+          return;
+        }
+        breakdown.textContent = result.parts.map((p) => `${p.label}: ${formatEuro(p.amount)}`).join(' + ');
+        totalEl.textContent = formatEuro(result.total);
+      };
+
+      form.addEventListener('change', render);
+      calc.hidden = false;
+      render();
+    }
+  }
+</script>

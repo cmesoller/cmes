@@ -1,6 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
 import Base from '../layouts/Base.astro';
+import QuoteCalc from '../components/QuoteCalc.astro';
 import { mdxComponents } from '../lib/mdx-components.js';
 
 export async function getStaticPaths() {
@@ -15,12 +16,14 @@ export async function getStaticPaths() {
 
 const { page } = Astro.props;
 const { Content } = await render(page);
+const showQuoteCalc = page.id === 'fes-te-soci';
 ---
 
 <Base title={page.data.title} description={page.data.description}>
   <article class="band">
     <div class="wrap prose">
       <Content components={mdxComponents} />
+      {showQuoteCalc && <QuoteCalc />}
     </div>
   </article>
 </Base>

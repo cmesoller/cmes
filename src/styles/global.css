@@ -671,6 +671,92 @@ body.nav-open .site-nav {
   color: var(--paper);
 }
 
+.quote-calc {
+  margin: 2rem 0 1.75rem;
+  padding: 1.15rem 1.2rem 1.25rem;
+  border: 2px solid var(--ink);
+  background: var(--paper-2);
+}
+
+.quote-calc[hidden] {
+  display: none;
+}
+
+.quote-calc-title {
+  margin: 0 0 0.35rem;
+}
+
+.quote-calc-lead {
+  margin: 0 0 1rem;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.quote-calc-form {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.quote-calc-field {
+  display: grid;
+  gap: 0.3rem;
+  font-family: var(--font-head);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.quote-calc-field select {
+  width: 100%;
+  max-width: 28rem;
+  padding: 0.55rem 0.65rem;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-family: var(--font-body);
+  font-weight: 400;
+}
+
+.quote-calc-ext {
+  margin: 0;
+  padding: 0.65rem 0.75rem 0.75rem;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.quote-calc-ext legend {
+  padding: 0 0.25rem;
+  font-family: var(--font-head);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.quote-calc-ext label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0.35rem 0 0;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.quote-calc-ext label.is-disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.quote-calc-breakdown {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.quote-calc-total {
+  margin: 0;
+  font: inherit;
+  font-weight: 400;
+}
+
 .prose {
   max-width: 44rem;
 }
