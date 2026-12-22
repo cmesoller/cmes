@@ -23,7 +23,7 @@
 </aside>
 
 <script>
-  import { parseQuoteTables, quoteTotal, formatEuro } from '../lib/quote-calc.js';
+  import { parseQuoteTables, quoteTotal, formatEuro, extensionAllowed } from '../lib/quote-calc.js';
 
   const root = document.querySelector('.prose');
   const calc = document.getElementById('quote-calc');
@@ -94,17 +94,21 @@
           modSel.append(opt);
         }
         if ([...modSel.options].some((o) => o.value === prev)) modSel.value = prev;
+        const modality = modSel.value;
         for (const el of extBox.querySelectorAll('input[name="ext"]')) {
           if (!(el instanceof HTMLInputElement)) continue;
           const amount = data.extensions[el.value]?.[age];
-          el.disabled = amount == null;
-          if (amount == null) el.checked = false;
+          const allowed = extensionAllowed(el.value, modality);
+          const unavailable = amount == null || !allowed;
+          el.disabled = unavailable;
+          if (unavailable) el.checked = false;
           const lab = el.parentElement;
           const text = lab?.querySelector('span');
           if (lab && text) {
-            lab.classList.toggle('is-disabled', amount == null);
+            lab.classList.toggle('is-disabled', unavailable);
             const base = text.dataset.base || el.value;
-            text.textContent = amount == null ? base : `${base} (${formatEuro(amount)})`;
+            if (!allowed) text.textContent = `${base} (no disponible amb ${modality})`;
+            else text.textContent = amount == null ? base : `${base} (${formatEuro(amount)})`;
           }
         }
       };

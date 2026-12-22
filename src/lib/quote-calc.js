@@ -126,6 +126,16 @@ export function parseQuoteTables(root) {
   });
 }
 
+/** Regional licences (AUT-*) are FBME-only and cannot carry the FEDME extension.
+ * @param {string} extension
+ * @param {string} modality
+ */
+export function extensionAllowed(extension, modality) {
+  const isFedme = normHeading(extension) === 'fedme';
+  const isRegional = /^aut\b/i.test(modality.trim());
+  return !(isFedme && isRegional);
+}
+
 /**
  * @param {QuoteData} data
  * @param {{ age: string, modality: string, extensions?: string[] }} selection
@@ -135,6 +145,7 @@ export function quoteTotal(data, { age, modality, extensions = [] }) {
   const club = data.club[age];
   const mod = data.modalities[modality]?.[age];
   if (club == null || mod == null) return null;
+  if (extensions.some((ext) => !extensionAllowed(ext, modality))) return null;
   /** @type {QuotePart[]} */
   const parts = [
     { label: 'Club', amount: club },

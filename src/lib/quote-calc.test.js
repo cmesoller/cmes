@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { parseEuro, formatEuro, quoteTotal } from './quote-calc.js';
+import { parseEuro, formatEuro, quoteTotal, extensionAllowed } from './quote-calc.js';
 
 describe('parseEuro', () => {
   it('parses catalan amounts', () => {
@@ -46,5 +46,23 @@ describe('quoteTotal', () => {
       modalities: { D: { 'Adults (18–73)': null } },
     };
     assert.equal(quoteTotal(data2, { age: 'Adults (18–73)', modality: 'D', extensions: [] }), null);
+  });
+
+  it('rejects FEDME on regional licences', () => {
+    const data3 = {
+      ...data,
+      modalities: { 'AUT-1': { 'Adults (18–73)': 45 } },
+    };
+    assert.equal(quoteTotal(data3, { age: 'Adults (18–73)', modality: 'AUT-1', extensions: ['FEDME'] }), null);
+    assert.equal(quoteTotal(data3, { age: 'Adults (18–73)', modality: 'AUT-1', extensions: ['BTT'] }).total, 110);
+  });
+});
+
+describe('extensionAllowed', () => {
+  it('blocks FEDME only on AUT modalities', () => {
+    assert.equal(extensionAllowed('FEDME', 'AUT-1'), false);
+    assert.equal(extensionAllowed('FEDME', 'AUT-2'), false);
+    assert.equal(extensionAllowed('FEDME', 'B'), true);
+    assert.equal(extensionAllowed('BTT', 'AUT-1'), true);
   });
 });
